@@ -343,9 +343,16 @@ def format_report(report: AuditReport, json_mode: bool = False) -> str:
     if json_mode:
         return json.dumps(asdict(report), indent=2, default=str)
 
+    # Severity breakdown for the summary line
+    n_critical = sum(1 for f in report.findings if f.severity == "critical")
+    n_warn = sum(1 for f in report.findings if f.severity == "warn")
+    n_info = sum(1 for f in report.findings if f.severity == "info")
+    breakdown = f"{n_critical} critical, {n_warn} warnings, {n_info} info"
+
     lines = [
         f"# OpenClaw System Audit — {report.timestamp}",
         f"## Health Score: {report.score}/100",
+        f"*Findings: {breakdown} — score deductions: critical=−15, warn=−5, info=0*",
         ""
     ]
 
