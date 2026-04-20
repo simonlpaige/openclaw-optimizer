@@ -108,3 +108,49 @@ Recommended: run weekly via OpenClaw cron (Sundays 8am):
 ## License
 
 MIT
+
+
+---
+
+## Watchdogs (Node.js)
+
+In addition to the Python optimizer (cold audits), this repo now ships
+two active-monitor watchdogs for continuous health:
+
+### ollama-watchdog.js
+Monitors Ollama for:
+- Context-window sprawl (catches oversized `num_ctx` requests - the main
+  cause of GPU → CPU spillover on 8-16GB VRAM rigs)
+- CPU spillover when a model bigger than VRAM gets scheduled
+- Process health (Ollama server responding)
+
+Auto-fixes where safe: unloads offending model, relaunches with a sane
+`num_ctx`, logs incident to state file.
+
+Run:
+```bash
+node watchdogs/ollama-watchdog.js           # status check
+node watchdogs/ollama-watchdog.js --fix     # check + auto-heal
+node watchdogs/ollama-watchdog.js --status  # detailed JSON
+```
+
+### openclaw-watchdog.js
+Monitors OpenClaw gateway health:
+- API responsiveness
+- Crash-loop patterns (>N incidents in window)
+- Disk + memory headroom
+
+Auto-restarts the gateway if down and restart is safe. Logs incident
+history for post-mortem.
+
+Run:
+```bash
+node watchdogs/openclaw-watchdog.js --fix
+```
+
+### Suggested cron
+- Ollama watchdog: every 5 minutes
+- OpenClaw watchdog: every 10 minutes
+- Python optimizer: daily at 8am (cold audit)
+
+The three are independent - run what you need.
